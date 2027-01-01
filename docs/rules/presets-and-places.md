@@ -134,6 +134,24 @@ text had in `CLAUDE.md`; `docs/rules/README.md` lists the files in that order.
   the paid API** (the `osm_places` decision again); and the extract carries
   `car.lua` alone, so any other mode is refused rather than answered with a
   driving time.
+- **The engine is on standby: `osrm-spain` stays stopped until there are new
+  active subscriptions** (owner, 2026-12-11). Measured on the mini that day:
+  - The container (`ghcr.io/project-osrm/osrm-backend:v6.0.0`, MLD over
+    `spain-latest.osrm`, `127.0.0.1:5055`, created 2026-08-18) answered
+    408 requests, all between 2026-08-18 and 2026-08-26, and none after.
+  - No listing created after 2026-08-26 carries a `travel` value. That
+    includes the 16 listings the one active subscription received in the
+    30 days to 2026-12-11.
+  - Idle, it still held 2.2 GB of the Docker VM's memory.
+
+  It was stopped with `docker stop`; the extract on the host was kept, so
+  starting it again needs no rebuild. `OSRM_URL` was deliberately left set:
+  while the engine is down, a travel run, a pool measurement or a recalc is
+  refused by the rule above. It does not quietly switch to Distance Matrix
+  and spend. The trigger is the owner's: when a subscription becomes active
+  again, or before any run that needs drive times, run
+  `docker start osrm-spain` first. Its restart policy is `unless-stopped`,
+  so a Docker or machine restart leaves it stopped until someone starts it.
 - **A town crowds the real hospital off the page, so the preset carries
   `wide_search_query` too** (#325). Nearby Search returns **one page of 20**,
   and #323 shipped without the fallback on the strength of one *rural*
